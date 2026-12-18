@@ -30,6 +30,7 @@
 1. 用**与宿主同一套工具链**编译（硬性口径见下一节）：
 
    ```bash
+   git clone --branch v1.7.0 https://github.com/YuLinLoli/Arona-rs
    git clone https://github.com/YuLinLoli/BlueArchiveAronaPlugin
    cd BlueArchiveAronaPlugin
    cargo build --release                 # Windows：target\release\bluearchive_plugin.dll
@@ -49,8 +50,8 @@
 3. 启动框架。日志里应该有握手通过与装载成功两行，GUI 的「插件管理」页同时就能看到它：
 
    ```
-   [Arona] 插件 ABI 握手通过: 布局 10
-   [Arona] 已装载动态插件: BluearchivePlugin 0.4.7 (bluearchive_plugin.dll)
+   [Arona] 插件 ABI 握手通过: 布局 11
+   [Arona] 已装载动态插件: BluearchivePlugin 0.4.13 (bluearchive_plugin.dll)
    ```
 
    Linux 上同一行的文件名是 `libbluearchive_plugin.so`。
@@ -75,7 +76,7 @@ dll 与宿主跑在同一个进程里，而 `arona` 是被静态链接进 dll �
 
 | 项 | 本仓库怎么对齐 |
 | --- | --- |
-| 除 `gui`/`default` 外的 feature 集合 | 依赖写 `package = "arona-rs", version = "1.1.0"`，且 `default-features = false`（不替宿主决定 GUI）。框架在 crates.io 上的发布名带 `-rs`，库名仍是 `arona`，所以 `use arona::…` 不用改。**crate 版本本身自框架 1.2.1 起不再进指纹**，只靠布局号与这几项把关 |
+| 除 `gui`/`default` 外的 feature 集合 | 依赖 `arona-rs` 1.7.0，设置 `default-features = false`。GUI 由宿主启用。 |
 | rustc 版本（`rustc -vV` 的 release 行） | 钉在仓库根的 `rust-toolchain.toml`，`cargo build` 自动选中它；要和宿主对上就得和框架仓库那一行**逐字相同** |
 | 目标三元组 | Windows 是 `x86_64-pc-windows-msvc`，Linux 是 `x86_64-unknown-linux-gnu`——**两平台的产物不能互换**，把 dll 改名叫 `.so` 会被当场拒载 |
 | profile | 宿主是 release，插件也必须 `--release` |
@@ -96,13 +97,7 @@ cargo test                # 纯函数离线单测（走 rlib 那份，不需要�
 cargo clippy --all-targets
 ```
 
-`Cargo.toml` 里对框架暂时用的是相邻目录的 path 依赖（`../Arona-rs/crates/arona`），改框架立刻能编。
-发布口径是 git 标签或 crates.io 依赖（`arona = { package = "arona-rs", version = "1.1.0", … }`）——
-接口需求已经跨过了已发布的标签：符号布局 5 那批（`Bot`/`Group`/`Member` 对象模型、聊天记录库
-走宿主侧 trait 出口、`Image` 句柄）不在已推送的 `v1.0.0` 里，符号布局 6 起定时任务改走宿主通道
-（`framework.jobs()`）本地 `v1.1.0` 标签（布局 5）也还没有，而框架 HEAD 已经抬到布局 10，所以这里
-先停在 path。
-要把这个仓库发给别人用时，换成 git 标签或 crates.io 依赖再提交 —— 注释里写着具体那一行。
+本地与发布构建均通过 `../Arona-rs/crates/arona` 引用相邻的框架仓库。0.4.13 使用框架标签 `v1.7.0`，符号布局 11。
 
 调试：把编出的 dll 拷进框架运行目录的 `plugins\bluearchive\`，在那个目录里跑
 `arona-rs.exe --nogui`（命令行模式，日志直接进控制台）。本 crate 没有 `main`，也**不该有**：
@@ -148,7 +143,7 @@ cargo clippy --all-targets
 
 ## 与框架的版本关系
 
-本仓库按 `arona-rs 1.2.2`（符号布局 10）的插件接口开发（`AronaPlugin` 四阶段装配、`PluginRegistrar` 登记、
+本仓库按 `arona-rs 1.7.0`（符号布局 11）的插件接口开发（`AronaPlugin` 四阶段装配、`PluginRegistrar` 登记、
 `PluginContext` 运行期能力）。接口允许破坏性演进、不留兼容层：每次动接口，框架侧会在同一个
 提交里把示例插件（框架仓库的 `plugins/hello`）改到能编译，本仓库跟着同步一次。升级框架后
 重新 `cargo build --release` 就行——真混了版本，握手会在装载那一步替你挡下来。
